@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Baloch Brothers - Digital Challan Verification</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body class="bg-slate-50 font-sans antialiased min-h-screen pb-12">
+
+    <header class="bg-blue-900 text-white shadow-md sticky top-0 z-50">
+        <div class="max-w-md mx-auto px-4 py-4 flex justify-between items-center">
+            <div class="flex items-center space-x-2">
+                <i class="fa-solid fa-truck-ramp-box text-xl text-yellow-400"></i>
+                <span class="font-bold text-lg tracking-wide uppercase">Baloch Brothers</span>
+            </div>
+            <span class="bg-green-500 text-white text-xs px-2.5 py-1 rounded-full font-bold flex items-center gap-1 animate-pulse">
+                <i class="fa-solid fa-circle-check"></i> Verified
+            </span>
+        </div>
+    </header>
+
+    <main class="max-w-md mx-auto px-4 mt-6">
+        <div id="error-card" class="hidden bg-white p-6 rounded-2xl shadow-sm border border-red-100 text-center">
+            <i class="fa-solid fa-triangle-exclamation text-4xl text-red-500 mb-3"></i>
+            <h2 class="text-lg font-bold text-slate-800">Invalid Challan</h2>
+            <p class="text-sm text-slate-500 mt-1">We couldn't decode any digital metadata from this code. Please make sure the link is complete.</p>
+        </div>
+
+        <div id="invoice-card" class="space-y-4">
+            
+            <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-100 relative overflow-hidden">
+                <div class="absolute top-0 right-0 w-32 h-32 bg-blue-50 rounded-full -mr-16 -mt-16 -z-10 opacity-60"></div>
+                
+                <p class="text-xs text-blue-600 font-semibold uppercase tracking-wider">Delivery Details</p>
+                <h1 class="text-2xl font-black text-slate-800 mt-1">Challan # <span id="lbl-challan" class="text-blue-900">-</span></h1>
+                
+                <div class="grid grid-cols-2 gap-4 mt-4 pt-4 border-t border-slate-100 text-sm">
+                    <div>
+                        <span class="text-slate-400 block text-xs">DATE</span>
+                        <strong id="lbl-date" class="text-slate-700 font-semibold">-</strong>
+                    </div>
+                    <div>
+                        <span class="text-slate-400 block text-xs">VEHICLE NO.</span>
+                        <strong id="lbl-vehicle" class="text-slate-700 font-semibold">-</strong>
+                    </div>
+                </div>
+            </div>
+
+            <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-100">
+                <div class="flex items-center space-x-3">
+                    <div class="w-10 h-10 bg-slate-100 rounded-xl flex items-center justify-center text-slate-600">
+                        <i class="fa-solid fa-user-tie"></i>
+                    </div>
+                    <div>
+                        <span class="text-slate-400 text-xs block">BILL TO / BUYER</span>
+                        <strong id="lbl-buyer" class="text-slate-800 font-bold text-base">-</strong>
+                    </div>
+                </div>
+            </div>
+
+            <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-100">
+                <h3 class="text-xs font-bold text-slate-400 uppercase tracking-wider mb-3">Loaded Products</h3>
+                <div id="items-container" class="divide-y divide-slate-100">
+                    </div>
+            </div>
+
+            <div class="bg-gradient-to-br from-blue-900 to-indigo-950 text-white rounded-3xl p-6 shadow-md relative overflow-hidden">
+                <div class="absolute -right-4 -bottom-4 text-blue-800/20 text-9xl font-bold select-none pointer-events-none">Rs</div>
+                <h3 class="text-xs font-bold text-blue-300 uppercase tracking-wider mb-4">Billing Statement</h3>
+                
+                <div class="space-y-2.5 text-sm">
+                    <div class="flex justify-between text-blue-200">
+                        <span>Items Subtotal</span>
+                        <span id="lbl-subtotal">Rs. 0.00</span>
+                    </div>
+                    <div class="flex justify-between text-blue-200 pb-3 border-b border-blue-800/60">
+                        <span>Cartage (Delivery Fuel)</span>
+                        <span id="lbl-cartage">Rs. 0.00</span>
+                    </div>
+                    <div class="flex justify-between items-baseline pt-2">
+                        <span class="font-bold text-base text-yellow-400">GRAND TOTAL</span>
+                        <span id="lbl-grandtotal" class="text-2xl font-black text-yellow-400">Rs. 0.00</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="text-center pt-2 text-xs text-slate-400 space-y-1">
+                <p><i class="fa-solid fa-lock text-green-500 mr-1"></i> Securely generated via Baloch Brothers Operating System.</p>
+                <p>&copy; 2026 Baloch Brothers. All rights reserved.</p>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        (function() {
+            try {
+                const urlParams = new URLSearchParams(window.location.search);
+                const dataParam = urlParams.get('d');
+
+                if (!dataParam) {
+                    throw new Error("No data string detected.");
+                }
+
+                // Safely translate URL-safe Base64 back to normal string
+                const safeBase64 = dataParam.replace(/-/g, '+').replace(/_/g, '/');
+                const decodedJson = atob(safeBase64);
+                const payload = JSON.parse(decodedJson);
+
+                // Map Metadata Values
+                document.getElementById('lbl-challan').textContent = payload.ch || "N/A";
+                document.getElementById('lbl-date').textContent = payload.dt || "N/A";
+                document.getElementById('lbl-vehicle').textContent = payload.v || "N/A";
+                document.getElementById('lbl-buyer').textContent = payload.by || "Walk-in Client";
+
+                // Map Items List
+                const container = document.getElementById('items-container');
+                container.innerHTML = ''; // Clean placeholder
+
+                let calculatedSubtotal = 0;
+
+                payload.it.forEach(item => {
+                    const [dispName, qty, rate] = item;
+                    const itemTotal = qty * rate;
+                    calculatedSubtotal += itemTotal;
+
+                    // Clean product tags
+                    const isReel = dispName.startsWith("REEL");
+                    const iconType = isReel ? 'fa-circle-dot text-blue-500' : 'fa-scroll text-emerald-500';
+
+                    const itemHtml = `
+                        <div class="py-3 flex justify-between items-center first:pt-0 last:pb-0">
+                            <div class="flex items-center space-x-3">
+                                <span class="w-2.5 text-center text-sm"><i class="fa-solid ${iconType}"></i></span>
+                                <div>
+                                    <h4 class="font-bold text-slate-700 text-sm">${dispName}</h4>
+                                    <p class="text-xs text-slate-400 mt-0.5">${qty.toLocaleString()} &times; Rs. ${rate.toLocaleString()}</p>
+                                </div>
+                            </div>
+                            <span class="font-semibold text-slate-700 text-sm">Rs. ${itemTotal.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2})}</span>
+                        </div>
+                    `;
+                    container.insertAdjacentHTML('beforeend', itemHtml);
+                });
+
+                // Map Money Metrics
+                const cartage = payload.c || 0;
+                const grandTotal = calculatedSubtotal + cartage;
+
+                document.getElementById('lbl-subtotal').textContent = "Rs. " + calculatedSubtotal.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2});
+                document.getElementById('lbl-cartage').textContent = "Rs. " + cartage.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2});
+                document.getElementById('lbl-grandtotal').textContent = "Rs. " + grandTotal.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2});
+
+                // Show populated invoice
+                document.getElementById('invoice-card').classList.remove('hidden');
+
+            } catch (error) {
+                console.error(error);
+                // Gracefully degrade into clean error view card
+                document.getElementById('invoice-card').classList.add('hidden');
+                document.getElementById('error-card').classList.remove('hidden');
+            }
+        })();
+    </script>
+</body>
+</html>
